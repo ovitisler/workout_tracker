@@ -65,9 +65,16 @@ async function openExercise(page: Page, tab: "log" | "stats", name: string) {
   await page.waitForURL(new RegExp(`/${tab}/\\d+$`));
 }
 
-// Logs the pre-filled values (optionally bumping the weight) from a routine.
+// Logs the pre-filled values (optionally bumping the weight) from a routine,
+// starting a workout from it first if there isn't one yet (exercises only tick
+// off within a workout).
 async function logFromRoutine(page: Page, routine: string, exercise: string, bump = 0) {
   await openRoutine(page, routine);
+  const start = page.locator("main button:has-text('Start workout')");
+  if (await start.count()) {
+    await start.click();
+    await page.locator("main button:has-text('Finish workout')").waitFor();
+  }
   await page.locator("main li a", { hasText: exercise }).click();
   await page.waitForURL(/\/routines\/\d+\/\d+$/);
   for (let i = 0; i < bump; i++) await page.click("[aria-label='Increase Weight (lb)']");

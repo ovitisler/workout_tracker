@@ -81,10 +81,14 @@ them.
   you logged at least half of its exercises. Once you start it today the tag
   turns blue and counts up ("2/5 today"), then shows **✓ Done today** when every
   exercise is logged.
-- **At the gym**, open the routine and tap an exercise to log it. Once you've
-  logged something for it today, it gets a ✓, and the routine shows "2 of 5 done
-  today". There's nothing to tick by hand, and it resets automatically the next
-  day.
+- **At the gym**, open the routine and tap **Start workout**, then tap an
+  exercise to log it. Once you've logged something for it in this workout, it
+  gets a ✓, and the routine shows "2 of 5 done". There's nothing to tick by hand.
+  Tap **Finish workout** when you're done. A workout you forget to finish ends
+  itself after 6 hours, and there's only ever one in progress: starting another
+  routine's workout ends the first. Anything you log while a workout is going
+  counts toward it, even from the Log tab, and logging with no workout started
+  works as before.
 - **Edit routine** (the button under the list, or **Edit** at the top right) to
   rename the routine, reorder exercises with ↑ ↓, remove them with ✕, add more,
   or delete the routine. Changes save immediately.

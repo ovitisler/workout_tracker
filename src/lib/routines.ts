@@ -83,8 +83,13 @@ async function lastDoneDates(userId: string) {
 }
 
 // A routine's exercises in order, each with its latest entry (the first entry
-// of the most recent day, same as the log form's pre-fill).
-export async function listRoutineExercises(userId: string, routineId: number) {
+// of the most recent day, same as the log form's pre-fill) and whether it's
+// been logged in the given workout (false throughout if there's none).
+export async function listRoutineExercises(
+  userId: string,
+  routineId: number,
+  workoutId?: number,
+) {
   const db = getDb();
   const items = await db
     .select({
@@ -120,8 +125,21 @@ export async function listRoutineExercises(userId: string, routineId: number) {
     )
     .orderBy(entries.exerciseId, desc(entries.date), asc(entries.id));
 
+  const inWorkout =
+    workoutId === undefined
+      ? []
+      : await db
+          .selectDistinct({ exerciseId: entries.exerciseId })
+          .from(entries)
+          .where(and(eq(entries.userId, userId), eq(entries.workoutId, workoutId)));
+  const loggedInWorkout = new Set(inWorkout.map((e) => e.exerciseId));
+
   const byExercise = new Map(latest.map((l) => [l.exerciseId, l]));
-  return items.map((item) => ({ ...item, latest: byExercise.get(item.id) ?? null }));
+  return items.map((item) => ({
+    ...item,
+    latest: byExercise.get(item.id) ?? null,
+    inWorkout: loggedInWorkout.has(item.id),
+  }));
 }
 
 export type RoutineExercise = Awaited<ReturnType<typeof listRoutineExercises>>[number];

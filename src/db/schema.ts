@@ -142,10 +142,13 @@ export const entries = pgTable(
     weight: numeric({ precision: 6, scale: 2, mode: "number" }).notNull(),
     // Optional free text, e.g. "half rep on the last set". Null means none.
     note: text(),
+    // The workout that was active when this was logged. Null when none was.
+    workoutId: integer().references(() => workouts.id, { onDelete: "set null" }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     index().on(t.userId, t.exerciseId, t.date),
+    index().on(t.workoutId),
     check("entries_sets_positive", sql`${t.sets} > 0`),
     check("entries_reps_positive", sql`${t.reps} > 0`),
     check("entries_weight_not_negative", sql`${t.weight} >= 0`),
@@ -181,6 +184,24 @@ export const routineExercises = pgTable(
     position: integer().notNull(),
   },
   (t) => [primaryKey({ columns: [t.routineId, t.exerciseId] })],
+);
+
+// One session at the gym. Started from a routine (kept if the routine is
+// later deleted); `endedAt` is null while it's active. A user has at most one
+// active workout, and one that has run past WORKOUT_TTL_MS counts as ended
+// (see src/lib/workouts.ts).
+export const workouts = pgTable(
+  "workouts",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    routineId: integer().references(() => routines.id, { onDelete: "set null" }),
+    startedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    endedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [uniqueIndex("workouts_one_active_per_user").on(t.userId).where(isNull(t.endedAt))],
 );
 
 // Per-user preferences. No row means every default.

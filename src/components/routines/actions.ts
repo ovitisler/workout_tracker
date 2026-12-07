@@ -1,11 +1,11 @@
 "use server";
 
-import { and, asc, eq, max, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, max, sql } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { getDb } from "@/db";
-import { routineExercises, routines } from "@/db/schema";
+import { routineExercises, routines, workouts } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { getExercise } from "@/lib/exercises";
 import { applyRoutineTemplate } from "@/lib/apply-routine-template";
@@ -142,5 +142,30 @@ export async function moveInRoutine(routineId: number, exerciseId: number, direc
       .where(and(eq(routineExercises.routineId, routineId), eq(routineExercises.exerciseId, id))),
   );
   await db.batch(updates as [(typeof updates)[number], ...typeof updates]);
+  refresh();
+}
+
+// Starts a workout from a routine, ending any other one in progress (there's
+// only ever one). Does nothing if the routine isn't the user's.
+export async function startWorkout(routineId: number) {
+  const user = await requireUser();
+  if (!(await getRoutine(user.id, routineId))) return;
+
+  const db = getDb();
+  await db
+    .update(workouts)
+    .set({ endedAt: new Date() })
+    .where(and(eq(workouts.userId, user.id), isNull(workouts.endedAt)));
+  // A double tap loses the race to the one-active-workout index; that's fine.
+  await db.insert(workouts).values({ userId: user.id, routineId }).onConflictDoNothing();
+  refresh();
+}
+
+export async function finishWorkout() {
+  const user = await requireUser();
+  await getDb()
+    .update(workouts)
+    .set({ endedAt: new Date() })
+    .where(and(eq(workouts.userId, user.id), isNull(workouts.endedAt)));
   refresh();
 }

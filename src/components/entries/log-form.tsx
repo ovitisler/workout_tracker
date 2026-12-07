@@ -12,10 +12,10 @@ import { EntryFields, type EntryDefaults } from "./entry-fields";
 import { EntryNote, EntryText } from "./entry-text";
 
 // The routine this exercise was opened from, for the "Next" button: its
-// exercises in order, with each one's most recent log date.
+// exercises in order, with whether each is done in the workout in progress.
 export type RoutineContext = {
   id: number;
-  items: { id: number; name: string; lastDate: string | null }[];
+  items: { id: number; name: string; done: boolean }[];
 };
 
 const primaryClass =
@@ -24,11 +24,11 @@ const secondaryClass =
   "flex-1 rounded-lg border border-zinc-300 px-3 py-2.5 text-center font-medium text-zinc-950 active:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-50 dark:active:bg-zinc-800";
 
 // The next exercise in the routine (after this one, wrapping around) that
-// hasn't been logged today.
-function nextInRoutine(routine: RoutineContext, exerciseId: number, today: string) {
+// isn't done in the current workout.
+function nextInRoutine(routine: RoutineContext, exerciseId: number) {
   const index = routine.items.findIndex((item) => item.id === exerciseId);
   const after = [...routine.items.slice(index + 1), ...routine.items.slice(0, index)];
-  const next = after.find((item) => item.id !== exerciseId && item.lastDate !== today);
+  const next = after.find((item) => item.id !== exerciseId && !item.done);
   return next && { href: `/routines/${routine.id}/${next.id}`, name: next.name };
 }
 
@@ -62,7 +62,7 @@ export function LogForm({
   );
 
   if (saved) {
-    const next = routine && today ? nextInRoutine(routine, exerciseId, today) : undefined;
+    const next = routine ? nextInRoutine(routine, exerciseId) : undefined;
     return (
       <div role="status" className="flex flex-col gap-3 rounded-lg bg-white p-4 dark:bg-zinc-900">
         <div className="flex items-center gap-3">

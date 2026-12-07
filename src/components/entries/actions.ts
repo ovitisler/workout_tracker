@@ -8,6 +8,7 @@ import { entries } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { parseEntryInput, type EntryValues } from "@/lib/entry-format";
 import { getExercise } from "@/lib/exercises";
+import { getActiveWorkout } from "@/lib/workouts";
 
 export type EntryFormState = { ok?: boolean; error?: string };
 export type CreateEntryState = EntryFormState & { saved?: EntryValues };
@@ -35,9 +36,11 @@ export async function createEntry(
   const parsed = parseForm(formData);
   if (!parsed.ok) return { error: parsed.error };
 
+  // Logged during a workout, it belongs to it, wherever it was logged from.
+  const workout = await getActiveWorkout(user.id);
   await getDb()
     .insert(entries)
-    .values({ userId: user.id, exerciseId, ...parsed.values });
+    .values({ userId: user.id, exerciseId, workoutId: workout?.id, ...parsed.values });
   refresh();
   return { ok: true, saved: parsed.values };
 }

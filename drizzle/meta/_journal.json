@@ -71,6 +71,13 @@
       "when": 1795794431231,
       "tag": "0009_user_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1795880831231,
+      "tag": "0010_workouts",
+      "breakpoints": true
     }
   ]
 }
