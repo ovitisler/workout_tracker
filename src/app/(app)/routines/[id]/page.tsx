@@ -13,9 +13,9 @@ export default async function RoutinePage({ params }: PageProps<"/routines/[id]"
   const routine = await getRoutine(user.id, Number((await params).id) || 0);
   if (!routine) notFound();
   const workout = await getActiveWorkout(user.id);
-  // Only a workout started from this routine ticks its exercises off.
-  const active = workout?.routineId === routine.id ? workout : undefined;
-  const items = await listRoutineExercises(user.id, routine.id, active?.id);
+  // A workout ticks off exercises in every routine it covers.
+  const covers = workout?.routines.some((r) => r.id === routine.id) ?? false;
+  const items = await listRoutineExercises(user.id, routine.id, covers ? workout?.id : undefined);
 
   return (
     <Screen
@@ -40,8 +40,13 @@ export default async function RoutinePage({ params }: PageProps<"/routines/[id]"
           <RoutineChecklist
             routineId={routine.id}
             items={items}
-            active={Boolean(active)}
-            otherWorkout={workout && !active ? (workout.routineName ?? "another") : null}
+            workout={
+              !workout
+                ? "none"
+                : covers
+                  ? "active"
+                  : { otherRoutines: workout.routines.map((r) => r.name).join(" + ") }
+            }
           />
           <Link
             href={`/routines/${routine.id}/edit`}

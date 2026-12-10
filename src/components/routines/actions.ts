@@ -5,12 +5,13 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { getDb } from "@/db";
-import { routineExercises, routines, workouts } from "@/db/schema";
+import { routineExercises, routines, workoutRoutines, workouts } from "@/db/schema";
 import { requireUser } from "@/lib/auth";
 import { getExercise } from "@/lib/exercises";
 import { applyRoutineTemplate } from "@/lib/apply-routine-template";
 import { findTemplate } from "@/lib/routine-templates";
 import { getRoutine } from "@/lib/routines";
+import { getActiveWorkout } from "@/lib/workouts";
 
 export type RoutineFormState = { error?: string };
 
@@ -145,8 +146,8 @@ export async function moveInRoutine(routineId: number, exerciseId: number, direc
   refresh();
 }
 
-// Starts a workout from a routine, ending any other one in progress (there's
-// only ever one). Does nothing if the routine isn't the user's.
+// Starts a workout covering a routine, ending any other one in progress
+// (there's only ever one). Does nothing if the routine isn't the user's.
 export async function startWorkout(routineId: number) {
   const user = await requireUser();
   if (!(await getRoutine(user.id, routineId))) return;
@@ -157,7 +158,28 @@ export async function startWorkout(routineId: number) {
     .set({ endedAt: new Date() })
     .where(and(eq(workouts.userId, user.id), isNull(workouts.endedAt)));
   // A double tap loses the race to the one-active-workout index; that's fine.
-  await db.insert(workouts).values({ userId: user.id, routineId }).onConflictDoNothing();
+  const [created] = await db
+    .insert(workouts)
+    .values({ userId: user.id })
+    .onConflictDoNothing()
+    .returning({ id: workouts.id });
+  if (created) await db.insert(workoutRoutines).values({ workoutId: created.id, routineId });
+  refresh();
+}
+
+// Adds a routine to the workout in progress, e.g. Push and Pull in one
+// session. Exercises in both routines then count as done in both.
+export async function addRoutineToWorkout(routineId: number) {
+  const user = await requireUser();
+  const [routine, workout] = await Promise.all([
+    getRoutine(user.id, routineId),
+    getActiveWorkout(user.id),
+  ]);
+  if (!routine || !workout) return;
+  await getDb()
+    .insert(workoutRoutines)
+    .values({ workoutId: workout.id, routineId })
+    .onConflictDoNothing();
   refresh();
 }
 

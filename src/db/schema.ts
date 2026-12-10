@@ -186,9 +186,9 @@ export const routineExercises = pgTable(
   (t) => [primaryKey({ columns: [t.routineId, t.exerciseId] })],
 );
 
-// One session at the gym. Started from a routine (kept if the routine is
-// later deleted); `endedAt` is null while it's active. A user has at most one
-// active workout, and one that has run past WORKOUT_TTL_MS counts as ended
+// One session at the gym. It can cover several routines (see
+// `workoutRoutines`); `endedAt` is null while it's active. A user has at most
+// one active workout, and one that has run past WORKOUT_TTL_MS counts as ended
 // (see src/lib/workouts.ts).
 export const workouts = pgTable(
   "workouts",
@@ -197,11 +197,25 @@ export const workouts = pgTable(
     userId: text()
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-    routineId: integer().references(() => routines.id, { onDelete: "set null" }),
     startedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     endedAt: timestamp({ withTimezone: true }),
   },
   (t) => [uniqueIndex("workouts_one_active_per_user").on(t.userId).where(isNull(t.endedAt))],
+);
+
+// The routines a workout covers. An exercise in any of them counts as done once
+// it's logged in the workout, so one in two routines ticks in both.
+export const workoutRoutines = pgTable(
+  "workout_routines",
+  {
+    workoutId: integer()
+      .notNull()
+      .references(() => workouts.id, { onDelete: "cascade" }),
+    routineId: integer()
+      .notNull()
+      .references(() => routines.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.workoutId, t.routineId] })],
 );
 
 // Per-user preferences. No row means every default.

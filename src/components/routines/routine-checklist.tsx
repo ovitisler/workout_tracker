@@ -1,31 +1,37 @@
 "use client";
 
-import { Play, Square } from "lucide-react";
+import { Play, Plus, Square } from "lucide-react";
 import Link from "next/link";
 
-import { finishWorkout, startWorkout } from "@/components/routines/actions";
+import { addRoutineToWorkout, finishWorkout, startWorkout } from "@/components/routines/actions";
 import { formatDay, formatEntry } from "@/lib/entry-format";
 import type { RoutineExercise } from "@/lib/routines";
 import { useLocalToday } from "@/lib/use-local-today";
 
+// Where this routine stands with the workout in progress: "none" (no workout),
+// "active" (the workout covers this routine, so exercises tick off), or a
+// workout covering other routines, named here.
+export type RoutineWorkoutState = "none" | "active" | { otherRoutines: string };
+
 // The gym view: start a workout, then tap an exercise to log it; it's checked
-// once it's been logged in this workout. `otherWorkout` is the name of a
-// workout in progress from a different routine, which starting this one ends.
+// once it's been logged in the workout. A workout can cover several routines,
+// and an exercise in more than one is checked in all of them.
 export function RoutineChecklist({
   routineId,
   items,
-  active,
-  otherWorkout,
+  workout,
 }: {
   routineId: number;
   items: RoutineExercise[];
-  active: boolean;
-  otherWorkout: string | null;
+  workout: RoutineWorkoutState;
 }) {
   const today = useLocalToday();
+  const active = workout === "active";
   const done = items.filter((item) => item.inWorkout).length;
   const buttonClass =
     "flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 py-3 font-medium text-white active:bg-blue-700 dark:bg-blue-500 dark:text-white";
+  const secondaryClass =
+    "w-full rounded-lg border border-zinc-300 py-2.5 text-sm font-medium text-zinc-950 active:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-50 dark:active:bg-zinc-900";
 
   return (
     <div className="flex flex-col gap-2">
@@ -36,18 +42,30 @@ export function RoutineChecklist({
             Finish workout
           </button>
         </form>
-      ) : (
+      ) : workout === "none" ? (
         <form action={startWorkout.bind(null, routineId)}>
           <button type="submit" className={buttonClass}>
             <Play className="size-4" aria-hidden />
             Start workout
           </button>
-          {otherWorkout && (
-            <p className="mt-1 text-center text-xs text-zinc-500">
-              This ends your {otherWorkout} workout.
-            </p>
-          )}
         </form>
+      ) : (
+        <>
+          <form action={addRoutineToWorkout.bind(null, routineId)}>
+            <button type="submit" className={buttonClass}>
+              <Plus className="size-4" aria-hidden />
+              Add to {workout.otherRoutines} workout
+            </button>
+          </form>
+          <form action={startWorkout.bind(null, routineId)}>
+            <button type="submit" className={secondaryClass}>
+              Start a separate workout instead
+            </button>
+            <p className="mt-1 text-center text-xs text-zinc-500">
+              This ends your {workout.otherRoutines} workout.
+            </p>
+          </form>
+        </>
       )}
       <p className="text-sm text-zinc-500" aria-live="polite">
         {active

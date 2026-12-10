@@ -85,10 +85,12 @@ them.
   exercise to log it. Once you've logged something for it in this workout, it
   gets a ✓, and the routine shows "2 of 5 done". There's nothing to tick by hand.
   Tap **Finish workout** when you're done. A workout you forget to finish ends
-  itself after 6 hours, and there's only ever one in progress: starting another
-  routine's workout ends the first. Anything you log while a workout is going
-  counts toward it, even from the Log tab, and logging with no workout started
-  works as before.
+  itself after 6 hours, and there's only ever one in progress. Doing two routines
+  in one session (Push and Pull, say)? Open the second and tap **Add to … workout**:
+  one workout then covers both, and an exercise that's in both is checked in
+  both. (**Start a separate workout instead** ends the first.) Anything you log
+  while a workout is going counts toward it, even from the Log tab, and logging
+  with no workout started works as before.
 - **Edit routine** (the button under the list, or **Edit** at the top right) to
   rename the routine, reorder exercises with ↑ ↓, remove them with ✕, add more,
   or delete the routine. Changes save immediately.
